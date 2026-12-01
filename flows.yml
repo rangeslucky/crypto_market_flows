@@ -1,0 +1,30 @@
+name: Update bridge flows
+
+on:
+  schedule:
+    # GitHub cron is in UTC. These run ~1 hour before each brief
+    # (GitHub can start scheduled jobs late, so leave a buffer).
+    - cron: "40 10 * * *"     # ~5:40 AM ET (winter) -> morning brief at 6:41 AM ET
+    - cron: "15 20 * * 1-5"   # ~3:15 PM ET (winter) -> closing brief at 4:20 PM ET
+  workflow_dispatch: {}        # lets you run it manually from the Actions tab
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pull flows from DefiLlama
+        run: python flows.py
+      - name: Commit results
+        run: |
+          git config user.name "flows-bot"
+          git config user.email "flows-bot@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet || git commit -m "Update bridge flows $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git push
